@@ -9,6 +9,7 @@ import { getFullAddress } from "@/app/lib/utils";
 import { AuthWrapper } from "@/app/ui/authentication/auth-wrapper";
 import { useAuth } from "@/app/ui/context/auth-context";
 import FormContainer from "@/app/ui/list/form-container";
+import FilterPharmacists from "@/app/ui/list/filter-pharmacists";
 import Pagination from "@/app/ui/list/pagination";
 import RelatedDataModal from "@/app/ui/list/related-data-modal";
 import SortListColumns from "@/app/ui/list/sort-list-columns";
@@ -572,6 +573,8 @@ export default function PharmacistsList() {
                 { value: "firstName:desc", label: "First Name ↓" },
                 { value: "lastName:asc", label: "Last Name ↑" },
                 { value: "lastName:desc", label: "Last Name ↓" },
+                { value: "createdAt:desc", label: "Newest" },
+                { value: "createdAt:asc", label: "Oldest" },
               ]}
             />
             {role === "pharmacy_manager" && (
@@ -581,6 +584,9 @@ export default function PharmacistsList() {
                 token={token}
               />
             )}
+          </div>
+          <div className="mt-4">
+            <FilterPharmacists />
           </div>
           {/* LIST */}
           <div className="block xl:hidden mt-6">
