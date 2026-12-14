@@ -9,7 +9,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { Dispatch, JSX, SetStateAction, useEffect, useState } from "react";
+import { Dispatch, JSX, SetStateAction, useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useFormState } from "react-dom";
@@ -151,8 +151,20 @@ export default function FormModal({
   id,
   initialDate,
   relatedData,
+  onClose,
 }: FormContainerProps & { relatedData?: any }) {
   const [open, setOpen] = useState(false);
+  const closeModal = useCallback(() => {
+    setOpen(false);
+    onClose?.();
+  }, [onClose]);
+  const setModalOpen = useCallback<Dispatch<SetStateAction<boolean>>>(
+    (value) => {
+      if (value === false) closeModal();
+      else setOpen(value);
+    },
+    [closeModal],
+  );
   const pathname = usePathname();
   const router = useRouter();
 
@@ -180,7 +192,7 @@ export default function FormModal({
     useEffect(() => {
       if (state.success) {
         toast(`${table} has been deleted!`, { toastId: "unique-toast" });
-        setOpen(false);
+        setModalOpen(false);
         invalidateData(...deletedResourceMap[actionTable]);
         const detailLists = {
           company: "companies",
@@ -276,7 +288,7 @@ export default function FormModal({
         )}
       </form>
     ) : type === "create" || type === "update" ? (
-      forms[table](setOpen, type, token, data, relatedData, initialDate)
+      forms[table](setModalOpen, type, token, data, relatedData, initialDate)
     ) : (
       "Form not found!"
     );
@@ -326,7 +338,7 @@ export default function FormModal({
             <Form />
             <div
               className="absolute top-4 right-4 cursor-pointer text-foreground"
-              onClick={() => setOpen(false)}
+              onClick={closeModal}
             >
               <XMarkIcon className="w-6" />
             </div>

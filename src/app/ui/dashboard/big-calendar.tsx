@@ -9,7 +9,7 @@ import {
 } from "react-big-calendar";
 import moment from "moment";
 import "react-big-calendar/lib/css/react-big-calendar.css";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Status from "../list/status";
 import TakeShiftForm from "../forms/shifts/take-shift-form";
 import { XMarkIcon } from "@heroicons/react/24/outline";
@@ -58,6 +58,7 @@ export default function BigCalendar({
   const [date, setDate] = useState(new Date());
 
   const [open, setOpen] = useState(false);
+  const closeCalendarModal = useCallback(() => setOpen(false), []);
   const [selectedShift, setSelectedShift] = useState<ShiftSchema | null>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
 
@@ -243,6 +244,7 @@ export default function BigCalendar({
                     type="open_shift"
                     token={token}
                     data={selectedShift}
+                    onClose={closeCalendarModal}
                   />
                 )}
                 {(role === "admin" ||
@@ -256,6 +258,7 @@ export default function BigCalendar({
                         type="update"
                         token={token}
                         data={selectedShift}
+                        onClose={closeCalendarModal}
                       />
                       <FormContainer
                         table="shift"
@@ -263,6 +266,7 @@ export default function BigCalendar({
                         token={token}
                         id={selectedShift.id}
                         data={selectedShift}
+                        onClose={closeCalendarModal}
                       />
                     </>
                   )}
@@ -297,6 +301,7 @@ export default function BigCalendar({
                     type="create"
                     token={token}
                     initialDate={selectedSlotStart}
+                    onClose={closeCalendarModal}
                   />
                 </div>
               </div>

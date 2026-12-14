@@ -1,5 +1,5 @@
 import { EnvelopeIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import { Dispatch, SetStateAction, useCallback, useState } from "react";
 import SendEmailForm from "../forms/shifts/email-open-shift-form";
 import { useAuth } from "../context/auth-context";
 import clsx from "clsx";
@@ -12,14 +12,27 @@ export default function SendEmailModal({
   data,
   id,
   pharmacistId,
+  onClose,
 }: {
   type: "open_shift" | "request_cancellation";
   token: string;
   data?: any;
   id?: string;
   pharmacistId?: string;
+  onClose?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const closeModal = useCallback(() => {
+    setOpen(false);
+    onClose?.();
+  }, [onClose]);
+  const setModalOpen = useCallback<Dispatch<SetStateAction<boolean>>>(
+    (value) => {
+      if (value === false) closeModal();
+      else setOpen(value);
+    },
+    [closeModal],
+  );
   const { appUser, loading } = useAuth();
 
   const Form = () => {
@@ -28,7 +41,7 @@ export default function SendEmailModal({
         type={type}
         token={token}
         data={data}
-        setOpen={setOpen}
+        setOpen={setModalOpen}
       />
     ) : type === "request_cancellation" && id && pharmacistId ? (
       <RequestCancelShiftForm
@@ -36,7 +49,7 @@ export default function SendEmailModal({
         token={token}
         id={id}
         pharmacistId={pharmacistId}
-        setOpen={setOpen}
+        setOpen={setModalOpen}
       />
     ) : (
       <div>"Something wrong happened!"</div>
@@ -70,7 +83,7 @@ export default function SendEmailModal({
             <Form />
             <div
               className="absolute top-4 right-4 cursor-pointer"
-              onClick={() => setOpen(false)}
+              onClick={closeModal}
             >
               <XMarkIcon className="w-6" />
             </div>
