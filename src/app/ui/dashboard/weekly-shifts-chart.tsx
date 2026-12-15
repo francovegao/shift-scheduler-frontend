@@ -22,12 +22,25 @@ import { fetchWeekCounts } from "@/app/lib/data";
 type WeekType = "current" | "last" | "beforeLast" | "next" | "afterNext";
 
 const WEEK_OPTIONS: { label: string; value: WeekType }[] = [
-  { label: "Before", value: "beforeLast" },
-  { label: "Last", value: "last" },
-  { label: "Current", value: "current" },
-  { label: "Next", value: "next" },
-  { label: "After", value: "afterNext" },
+  { label: "Two weeks ago", value: "beforeLast" },
+  { label: "Last week", value: "last" },
+  { label: "This week", value: "current" },
+  { label: "Next week", value: "next" },
+  { label: "In two weeks", value: "afterNext" },
 ];
+
+function weekRange(week: WeekType) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Vancouver", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
+  const number = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const monday = new Date(number("year"), number("month") - 1, number("day"));
+  monday.setDate(monday.getDate() + (monday.getDay() === 0 ? -6 : 1 - monday.getDay()));
+  const offset = { beforeLast: -14, last: -7, current: 0, next: 7, afterNext: 14 }[week];
+  monday.setDate(monday.getDate() + offset);
+  const sunday = new Date(monday);
+  sunday.setDate(sunday.getDate() + 6);
+  const format = (date: Date) => date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${format(monday)}–${format(sunday)}`;
+}
 
 export const WeeklyShiftsChart = () => {
   const shiftsRevision = useDataRevision("shifts");
@@ -35,6 +48,8 @@ export const WeeklyShiftsChart = () => {
   const [isFetching, setIsFetching] = useState(true);
   const [token, setToken] = useState("");
   const [weekData, setWeekData] = useState<any[]>([]);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   const [selectedWeek, setSelectedWeek] = useState<WeekType>("current");
 
@@ -51,12 +66,15 @@ export const WeeklyShiftsChart = () => {
   useEffect(() => {
     let active = true;
     const getCounts = async () => {
+      setError(false);
       try {
         const countsResponse = await fetchWeekCounts(selectedWeek, token);
         if (!active || !acceptRefresh(countsResponse, "shifts", "meta", "ui-dashboard-weekly-shifts-chart")) return;
-        if (active) setWeekData(countsResponse.data ?? null);
+        if (!Array.isArray(countsResponse?.data)) throw new Error("Weekly counts unavailable");
+        if (active) setWeekData(countsResponse.data);
       } catch (err) {
         console.error("Failed to fetch counts", err);
+        if (active) setError(true);
       } finally {
         if (active) setIsFetching(false);
       }
@@ -67,10 +85,11 @@ export const WeeklyShiftsChart = () => {
     return () => {
       active = false;
     };
-  }, [token, selectedWeek, shiftsRevision]);
+  }, [token, selectedWeek, shiftsRevision, retry]);
 
   if (loading || isFetching) return <div>Loading...</div>;
   if (!firebaseUser || !appUser) return <div>Please sign in to continue</div>;
+  if (error) return <div role="alert" className="rounded-xl bg-surface p-4">Weekly counts could not load. <button className="font-semibold text-primary underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></div>;
 
   const formatDay = (dateStr: string) => {
     const [year, month, day] = dateStr.split("-").map(Number);
@@ -96,13 +115,14 @@ export const WeeklyShiftsChart = () => {
   return (
     <div className="bg-surface p-4 rounded-md min-h-[320px] @container flex flex-col">
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-xl font-semibold">Weekly Breakdown</h1>
+        <h3 className="text-xl font-semibold">Weekly Breakdown</h3>
       </div>
       <div className="flex flex-wrap gap-2 mb-4">
         {WEEK_OPTIONS.map((week) => (
           <button
             key={week.value}
             onClick={() => setSelectedWeek(week.value)}
+            aria-pressed={selectedWeek === week.value}
             className={`
               px-3 py-1 rounded-full text-sm font-medium transition
               ${
@@ -112,10 +132,20 @@ export const WeeklyShiftsChart = () => {
               }
             `}
           >
-            {week.label}
+            {week.label} <span className="block text-xs font-normal">{weekRange(week.value)}</span>
           </button>
         ))}
       </div>
+      <details className="mt-4 text-sm">
+        <summary className="cursor-pointer font-semibold text-primary">View daily shift counts</summary>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left tabular-nums">
+            <caption className="sr-only">Shift counts by day and status for {weekRange(selectedWeek)}</caption>
+            <thead><tr><th scope="col" className="p-2">Day</th><th scope="col" className="p-2">Open</th><th scope="col" className="p-2">Assigned</th><th scope="col" className="p-2">Completed</th><th scope="col" className="p-2">Cancelled</th></tr></thead>
+            <tbody>{data.map((day) => <tr key={day.date} className="border-t border-surface-muted"><th scope="row" className="p-2">{formatDay(day.date)}</th><td className="p-2">{day.open}</td><td className="p-2">{day.taken}</td><td className="p-2">{day.completed}</td><td className="p-2">{day.cancelled}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </details>
       {/* CHART */}
       <div className="w-full h-[250px]">
         <ResponsiveContainer width="100%" height="100%">

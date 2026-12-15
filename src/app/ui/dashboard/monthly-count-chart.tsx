@@ -42,6 +42,8 @@ export const MonthShiftCounts = ({
   const [isFetching, setIsFetching] = useState(true);
   const [token, setToken] = useState("");
   const [counts, setCounts] = useState<any | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState(
@@ -65,13 +67,16 @@ export const MonthShiftCounts = ({
   useEffect(() => {
     let active = true;
     const getCounts = async () => {
+      setError(false);
       try {
         const month = `${selectedYear}-${selectedMonth}`;
         const countsResponse = await fetchMonthCounts(month, token);
         if (!active || !acceptRefresh(countsResponse, "shifts", "meta", "ui-dashboard-monthly-count-chart")) return;
-        if (active) setCounts(countsResponse.meta.counts ?? null);
+        if (!countsResponse?.meta?.counts) throw new Error("Monthly counts unavailable");
+        if (active) setCounts(countsResponse.meta.counts);
       } catch (err) {
         console.error("Failed to fetch counts", err);
+        if (active) setError(true);
       } finally {
         if (active) setIsFetching(false);
       }
@@ -82,10 +87,11 @@ export const MonthShiftCounts = ({
     return () => {
       active = false;
     };
-  }, [token, selectedMonth, selectedYear, shiftsRevision]);
+  }, [token, selectedMonth, selectedYear, shiftsRevision, retry]);
 
   if (loading || isFetching) return <div>Loading...</div>;
   if (!firebaseUser || !appUser) return <div>Please sign in to continue</div>;
+  if (error || !counts) return <div role="alert" className="rounded-xl bg-surface p-4">Monthly counts could not load. <button className="font-semibold text-primary underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></div>;
 
   const data = [
     { name: "Open", value: counts.open, fill: "#64748B" },
@@ -104,10 +110,13 @@ export const MonthShiftCounts = ({
   return (
     <div className="bg-surface p-4 rounded-md min-h-[320px] @container flex flex-col">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Monthly Breakdown</h1>
+        <h3 className="text-xl font-semibold">Monthly Breakdown</h3>
       </div>
       <div className="grid grid-cols-2 gap-2 mt-2">
+        <label className="flex flex-col gap-1 text-xs font-medium text-tx-secondary">
+          Month
         <select
+          aria-label="Month for monthly breakdown"
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(e.target.value)}
           className="border rounded-md px-2 py-1 text-sm"
@@ -118,8 +127,12 @@ export const MonthShiftCounts = ({
             </option>
           ))}
         </select>
+        </label>
 
+        <label className="flex flex-col gap-1 text-xs font-medium text-tx-secondary">
+          Year
         <select
+          aria-label="Year for monthly breakdown"
           value={selectedYear}
           onChange={(e) => setSelectedYear(e.target.value)}
           className="border rounded-md px-2 py-1 text-sm"
@@ -130,6 +143,7 @@ export const MonthShiftCounts = ({
             </option>
           ))}
         </select>
+        </label>
       </div>
       {/* CHART */}
       <div className="w-full h-[250px]">

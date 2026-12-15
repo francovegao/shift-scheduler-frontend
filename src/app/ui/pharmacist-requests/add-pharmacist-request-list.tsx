@@ -3,7 +3,7 @@ import { useDataRevision } from "@/app/lib/data-revisions";
 import { useRouter, useSearchParams } from "next/navigation";
 import Pagination from "../list/pagination";
 import { useEffect, useState } from "react";
-import { fetchAddPharmacistRequests } from "@/app/lib/data";
+import { fetchAddPharmacistRequests, fetchPharmacistRequestById } from "@/app/lib/data";
 import Table from "../list/table";
 import { getFullAddress } from "@/app/lib/utils";
 import Status from "../list/status";
@@ -92,6 +92,7 @@ export default function AddPharmacistRequestsList({
   const [isFetching, setIsFetching] = useState(true);
   const [pharmacistRequests, setPharmacistRequests] = useState<any[]>([]);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [selectedError, setSelectedError] = useState(false);
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -100,7 +101,18 @@ export default function AddPharmacistRequestsList({
   useEffect(() => {
     let active = true;
     const getShiftCancellationRequests = async () => {
+      setIsFetching(true);
       try {
+        const selectedId = searchParams.get("pharmacistRequestId");
+        setSelectedError(false);
+        if (selectedId) {
+          const selected = await fetchPharmacistRequestById(selectedId, token);
+          if (!active) return;
+          setPharmacistRequests(selected ? [selected] : []);
+          setTotalPages(1);
+          setSelectedError(!selected);
+          return;
+        }
         const page = searchParams.get("page");
 
         const currentPage = page ? parseInt(page) : 1;
@@ -108,10 +120,14 @@ export default function AddPharmacistRequestsList({
         const pharmacistRequestsResponse = await fetchAddPharmacistRequests(
           currentPage,
           token,
+          searchParams.get("status") || undefined,
         );
         if (!active || !acceptRefresh(pharmacistRequestsResponse, "requests", "data", "ui-pharmacist-requests-add-pharmacist-request-list")) return;
         if (recoverPage(pharmacistRequestsResponse, currentPage, searchParams, router)) return;
-        if (active) setPharmacistRequests(pharmacistRequestsResponse?.data ?? []);
+        if (active) {
+          const rows = pharmacistRequestsResponse?.data ?? [];
+          setPharmacistRequests(rows);
+        }
         if (active) setTotalPages(pharmacistRequestsResponse?.meta?.totalPages ?? 1);
       } catch (err) {
         console.error("Failed to fetch add pharmacist requests", err);
@@ -333,6 +349,9 @@ export default function AddPharmacistRequestsList({
       <h1 className={`font-bold mb-4 text-xl md:text-2xl`}>
         Add Pharmacist Requests
       </h1>
+      {searchParams.get("status") === "pending" && !searchParams.get("pharmacistRequestId") && <p className="mb-4 text-sm">Showing pending requests. <button className="font-semibold text-primary underline" onClick={() => router.push("/dashboard/relief_pharmacist/pharmacist-requests")}>Show all</button></p>}
+      {searchParams.get("pharmacistRequestId") && <p className="mb-4 text-sm">Showing the selected request. <button className="font-semibold text-primary underline" onClick={() => router.push("/dashboard/relief_pharmacist/pharmacist-requests?status=pending")}>View pending requests</button></p>}
+      {selectedError && <p role="alert" className="mb-4 text-sm">This pharmacist request could not be found.</p>}
       <div className="bg-surface p-4 rounded-md flex-1 m-4 mt-0">
         {/* LIST */}
         <div className="block lg:hidden mt-6">
@@ -352,9 +371,9 @@ export default function AddPharmacistRequestsList({
         </div>
 
         {/* PAGINATION */}
-        <div className="mt-5 flex w-full justify-center">
+        {!searchParams.get("pharmacistRequestId") && <div className="mt-5 flex w-full justify-center">
           <Pagination totalPages={totalPages} />
-        </div>
+        </div>}
       </div>
     </div>
   );

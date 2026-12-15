@@ -95,9 +95,9 @@ export default function LatestShifts() {
   };
 
   return (
-    <div className="flex w-full flex-col md:col-span-4 rounded-md">
+    <div className="flex min-w-0 w-full flex-col rounded-md">
       <div className="flex items-center justify-between mt-2 mb-4">
-        <h1 className="text-xl font-semibold">Latest Posted Shifts</h1>
+        <h3 className="text-xl font-semibold">Latest Posted Shifts</h3>
         <Link
           href="/dashboard/shifts"
           className="text-tx-body-muted text-xs hover:bg-gray-100 hover:text-blue-600"
@@ -119,6 +119,10 @@ export default function LatestShifts() {
             return (
               <div
                 onClick={() => handleSelectEvent(item.id)}
+                onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); handleSelectEvent(item.id); } }}
+                role="button"
+                tabIndex={0}
+                aria-label={`View shift at ${item?.location?.name || item?.company?.name}`}
                 key={item.id}
                 className={`flex flex-row items-center rounded-md justify-between p-4  transition ${compColors}`}
               >
@@ -173,7 +177,9 @@ export default function LatestShifts() {
                         data={item}
                         setOpen={() => setOpenEventId(null)}
                       />
-                      <div
+                      <button
+                        type="button"
+                        aria-label="Close shift details"
                         className="absolute top-4 right-4 cursor-pointer"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -181,7 +187,7 @@ export default function LatestShifts() {
                         }}
                       >
                         <XMarkIcon className="w-6 text-foreground" />
-                      </div>
+                      </button>
                     </div>
                   </div>
                 )}
@@ -192,7 +198,7 @@ export default function LatestShifts() {
 
         <div className="flex items-center pb-3 pt-2 px-4 text-tx-body-muted">
           <ArrowPathIcon className="h-5 w-5" />
-          <h3 className="ml-2 text-sm">Updated just now</h3>
+          <h3 className="ml-2 text-sm">Latest available shifts</h3>
         </div>
       </div>
     </div>

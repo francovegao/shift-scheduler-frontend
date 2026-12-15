@@ -281,12 +281,13 @@ export async function fetchAllMyShifts(token: string, queryParams: Object) {
   }
 }
 
-export async function fetchShiftsByDate(date: string, token: string) {
+export async function fetchShiftsByDate(date: string, token: string, openOnly = false) {
   try {
     console.log("Fetching shifts by date data...");
 
     const url = new URL(`${CURRENT_URL}/shifts/date`);
     url.searchParams.append("date", date);
+    if (openOnly) url.searchParams.set("openOnly", "true");
 
     const response = await fetch(url.toString(), {
       headers: {
@@ -865,6 +866,7 @@ export async function fetchLatestShifts(token: string, queryParams: Object) {
 export async function fetchShiftCancellationRequests(
   currentPage: number,
   token: string,
+  status?: string,
 ) {
   try {
     console.log("Fetching shift cancellation requests data...");
@@ -872,6 +874,7 @@ export async function fetchShiftCancellationRequests(
     const url = new URL(`${CURRENT_URL}/cancellation-requests`);
     url.searchParams.append("page", currentPage.toString());
     url.searchParams.append("limit", "5");
+    if (status) url.searchParams.set("status", status);
 
     const response = await fetch(url.toString(), {
       headers: {
@@ -895,9 +898,23 @@ export async function fetchShiftCancellationRequests(
   }
 }
 
+export async function fetchShiftCancellationRequestById(id: string, token: string) {
+  try {
+    const response = await fetch(`${CURRENT_URL}/cancellation-requests/${encodeURIComponent(id)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return null;
+    return response.json();
+  } catch (error) {
+    console.error("Failed to fetch cancellation request", error);
+    return null;
+  }
+}
+
 export async function fetchAddPharmacistRequests(
   currentPage: number,
   token: string,
+  status?: string,
 ) {
   try {
     console.log("Fetching add pharmacist requests data...");
@@ -905,6 +922,7 @@ export async function fetchAddPharmacistRequests(
     const url = new URL(`${CURRENT_URL}/pharmacist-requests`);
     url.searchParams.append("page", currentPage.toString());
     url.searchParams.append("limit", "5");
+    if (status) url.searchParams.set("status", status);
 
     const response = await fetch(url.toString(), {
       headers: {
@@ -924,6 +942,19 @@ export async function fetchAddPharmacistRequests(
   } catch (error) {
     console.error("API Error:", error);
     //throw new Error('Failed to fetch locations');
+    return null;
+  }
+}
+
+export async function fetchPharmacistRequestById(id: string, token: string) {
+  try {
+    const response = await fetch(`${CURRENT_URL}/pharmacist-requests/${encodeURIComponent(id)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return null;
+    return response.json();
+  } catch (error) {
+    console.error("Failed to fetch pharmacist request", error);
     return null;
   }
 }

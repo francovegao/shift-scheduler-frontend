@@ -6,7 +6,7 @@ import Table from "../list/table";
 import Status from "../list/status";
 import { formatWallClock } from "@/app/lib/wall-clock";
 import { useRouter, useSearchParams } from "next/navigation";
-import { fetchShiftCancellationRequests } from "@/app/lib/data";
+import { fetchShiftCancellationRequestById, fetchShiftCancellationRequests } from "@/app/lib/data";
 import AdminProcessRequestModal from "../admin-requests/admin-process-request-modal";
 
 type ShiftCancellationRequestList = ShiftCancellationRequest & {
@@ -116,6 +116,7 @@ export default function ShiftCancellationRequestsList({
     any[]
   >([]);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [selectedError, setSelectedError] = useState(false);
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -124,18 +125,30 @@ export default function ShiftCancellationRequestsList({
   useEffect(() => {
     let active = true;
     const getShiftCancellationRequests = async () => {
+      setIsFetching(true);
       try {
+        const selectedId = searchParams.get("cancellationRequestId");
+        setSelectedError(false);
+        if (selectedId) {
+          const selected = await fetchShiftCancellationRequestById(selectedId, token);
+          if (!active) return;
+          setShiftCancellationRequests(selected ? [selected] : []);
+          setTotalPages(1);
+          setSelectedError(!selected);
+          return;
+        }
         const page = searchParams.get("page");
 
         const currentPage = page ? parseInt(page) : 1;
 
         const shiftCancellationRequestsResponse =
-          await fetchShiftCancellationRequests(currentPage, token);
+          await fetchShiftCancellationRequests(currentPage, token, searchParams.get("status") || undefined);
         if (!active || !acceptRefresh(shiftCancellationRequestsResponse, "requests", "data", "ui-cancel-requests-shifts-cancellation-request-list")) return;
         if (recoverPage(shiftCancellationRequestsResponse, currentPage, searchParams, router)) return;
-        if (active) setShiftCancellationRequests(
-          shiftCancellationRequestsResponse?.data ?? [],
-        );
+        if (active) {
+          const rows = shiftCancellationRequestsResponse?.data ?? [];
+          setShiftCancellationRequests(rows);
+        }
         if (active) setTotalPages(shiftCancellationRequestsResponse?.meta?.totalPages ?? 1);
       } catch (err) {
         console.error("Failed to fetch shift cancellation requests", err);
@@ -326,6 +339,9 @@ export default function ShiftCancellationRequestsList({
       <h1 className={`font-bold mb-4 text-xl md:text-2xl`}>
         Shift Cancellation Requests
       </h1>
+      {searchParams.get("status") === "pending" && !searchParams.get("cancellationRequestId") && <p className="mb-4 text-sm">Showing pending requests. <button className="font-semibold text-primary underline" onClick={() => router.push("/dashboard/shifts/cancellation-requests")}>Show all</button></p>}
+      {searchParams.get("cancellationRequestId") && <p className="mb-4 text-sm">Showing the selected request. <button className="font-semibold text-primary underline" onClick={() => router.push("/dashboard/shifts/cancellation-requests?status=pending")}>View pending requests</button></p>}
+      {selectedError && <p role="alert" className="mb-4 text-sm">This cancellation request could not be found.</p>}
       <div className="bg-surface p-4 rounded-md flex-1 m-4 mt-0">
         {/* LIST */}
         <div className="block lg:hidden mt-6">
@@ -344,9 +360,9 @@ export default function ShiftCancellationRequestsList({
           </div>
         </div>
         {/* PAGINATION */}
-        <div className="mt-5 flex w-full justify-center">
+        {!searchParams.get("cancellationRequestId") && <div className="mt-5 flex w-full justify-center">
           <Pagination totalPages={totalPages} />
-        </div>
+        </div>}
       </div>
     </div>
   );

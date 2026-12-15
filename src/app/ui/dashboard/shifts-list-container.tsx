@@ -22,6 +22,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { SetStateAction, useEffect, useState } from "react";
 import ShiftListRow from "@/app/ui/list/shift-list-row";
 import ShiftListCard from "@/app/ui/list/shift-list-card";
+import ShiftInfoModal from "@/app/ui/list/shift-info-modal";
 
 type ShiftList = Shift & {
   company: Company;
@@ -138,6 +139,7 @@ export default function ShiftsListContainer({
 }: ShiftsListContainerProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const selectedShiftId = searchParams.get("shiftId");
   const shiftsRevision = useDataRevision("shifts");
   const { firebaseUser, appUser, loading } = useAuth();
   const [isFetching, setIsFetching] = useState(true);
@@ -168,6 +170,7 @@ export default function ShiftsListContainer({
   useEffect(() => {
     let active = true;
     const getShifts = async () => {
+      setIsFetching(true);
       try {
         const page = searchParams.get("page");
         const query = searchParams.get("query");
@@ -204,9 +207,9 @@ export default function ShiftsListContainer({
         }
 
         const shiftsResponse = await fetchShifts(
-          search,
-          currentPage,
-          queryParams,
+          selectedShiftId ? "" : search,
+          selectedShiftId ? 1 : currentPage,
+          selectedShiftId ? { shiftId: selectedShiftId } : queryParams,
           token,
         );
         if (!active || !acceptRefresh(shiftsResponse, "shifts", "data", "ui-dashboard-shifts-list-container")) return;
@@ -224,12 +227,32 @@ export default function ShiftsListContainer({
     return () => {
       active = false;
     };
-  }, [token, searchParams, currentCompanyId, timeFilter, shiftsRevision]);
+  }, [token, searchParams, selectedShiftId, currentCompanyId, timeFilter, shiftsRevision]);
 
   if (loading || isFetching) return <div>Loading...</div>;
   if (!firebaseUser || !appUser) return <div>Please sign in to continue</div>;
 
   const role = appUser.role;
+
+  if (selectedShiftId) {
+    const selected = shifts.find((shift) => shift.id === selectedShiftId);
+    return (
+      <AuthWrapper allowedRoles={["admin", "pharmacy_manager", "location_manager", "relief_pharmacist"]}>
+        <main className="mx-auto max-w-4xl p-4 lg:p-8">
+          {selected ? (
+            <section className="rounded-xl bg-surface shadow-sm" aria-label="Selected shift details">
+              <ShiftInfoModal data={selected} token={token} setOpen={() => router.push("/dashboard/shifts")} />
+            </section>
+          ) : (
+            <div role="alert" className="rounded-xl bg-surface p-6">
+              <p>This shift could not be found.</p>
+              <button className="mt-3 font-semibold text-primary underline" onClick={() => router.push("/dashboard/shifts")}>View all shifts</button>
+            </div>
+          )}
+        </main>
+      </AuthWrapper>
+    );
+  }
 
   //Prepare data to send to BigCalendar component
   const data = shifts.map((shift) => {

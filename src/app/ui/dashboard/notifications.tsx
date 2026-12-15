@@ -157,7 +157,7 @@ export default function Notifications() {
 
         <div className="flex items-center pb-1 pt-2 px-1 text-tx-body-muted">
           <ArrowPathIcon className="h-5 w-5" />
-          <h3 className="ml-2 text-sm">Updated just now</h3>
+          <h3 className="ml-2 text-sm">Unread notifications</h3>
         </div>
       </div>
     </div>
