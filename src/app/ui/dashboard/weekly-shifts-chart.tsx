@@ -48,6 +48,7 @@ export const WeeklyShiftsChart = () => {
   const [isFetching, setIsFetching] = useState(true);
   const [token, setToken] = useState("");
   const [weekData, setWeekData] = useState<any[]>([]);
+  const [loadedWeek, setLoadedWeek] = useState<WeekType | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
 
@@ -66,12 +67,17 @@ export const WeeklyShiftsChart = () => {
   useEffect(() => {
     let active = true;
     const getCounts = async () => {
+      setIsFetching(true);
       setError(false);
       try {
         const countsResponse = await fetchWeekCounts(selectedWeek, token);
-        if (!active || !acceptRefresh(countsResponse, "shifts", "meta", "ui-dashboard-weekly-shifts-chart")) return;
+        if (!active) return;
+        if (!acceptRefresh(countsResponse, "shifts", "meta", "ui-dashboard-weekly-shifts-chart")) throw new Error("Weekly counts unavailable");
         if (!Array.isArray(countsResponse?.data)) throw new Error("Weekly counts unavailable");
-        if (active) setWeekData(countsResponse.data);
+        if (active) {
+          setWeekData(countsResponse.data);
+          setLoadedWeek(selectedWeek);
+        }
       } catch (err) {
         console.error("Failed to fetch counts", err);
         if (active) setError(true);
@@ -87,9 +93,9 @@ export const WeeklyShiftsChart = () => {
     };
   }, [token, selectedWeek, shiftsRevision, retry]);
 
-  if (loading || isFetching) return <div>Loading...</div>;
+  if (loading) return <div role="status" className="rounded-xl bg-surface p-4 text-sm">Loading weekly breakdown…</div>;
   if (!firebaseUser || !appUser) return <div>Please sign in to continue</div>;
-  if (error) return <div role="alert" className="rounded-xl bg-surface p-4">Weekly counts could not load. <button className="font-semibold text-primary underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></div>;
+  const pending = isFetching || (!error && loadedWeek !== selectedWeek);
 
   const formatDay = (dateStr: string) => {
     const [year, month, day] = dateStr.split("-").map(Number);
@@ -136,6 +142,9 @@ export const WeeklyShiftsChart = () => {
           </button>
         ))}
       </div>
+      {pending ? <p role="status" className="py-8 text-sm text-tx-secondary">Loading {weekRange(selectedWeek)}…</p> : error ? (
+        <p role="alert" className="py-8 text-sm text-tx-secondary">Weekly counts could not load. <button className="font-semibold text-primary underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>
+      ) : <>
       <details className="mt-4 text-sm">
         <summary className="cursor-pointer font-semibold text-primary">View daily shift counts</summary>
         <div className="mt-2 overflow-x-auto">
@@ -180,6 +189,7 @@ export const WeeklyShiftsChart = () => {
         <Status status="cancelled" />
         <Status status="completed" />
       </div>
+      </>}
     </div>
   );
 };

@@ -26,6 +26,7 @@ export type FormContainerProps = {
   data?: any;
   id?: string;
   initialDate?: Date;
+  initialOpen?: boolean;
   onClose?: () => void;
 };
 
@@ -36,6 +37,7 @@ export default function FormContainer({
   data,
   id,
   initialDate,
+  initialOpen,
   onClose,
 }: FormContainerProps) {
   const companiesRevision = useDataRevision("companies");
@@ -186,6 +188,7 @@ export default function FormContainer({
         id={id}
         relatedData={relatedData}
         initialDate={initialDate}
+        initialOpen={initialOpen}
         onClose={onClose}
       />
     </div>

@@ -311,6 +311,21 @@ export async function fetchShiftsByDate(date: string, token: string, openOnly = 
   }
 }
 
+export async function fetchOpenShiftAvailability(month: string, token: string): Promise<{ data: { date: string; count: number }[] } | null> {
+  try {
+    const url = new URL(`${CURRENT_URL}/shifts/availability`);
+    url.searchParams.set("month", month);
+    const response = await fetch(url.toString(), {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return null;
+    return response.json();
+  } catch (error) {
+    console.error("Failed to fetch open shift availability", error);
+    return null;
+  }
+}
+
 export async function fetchMonthCounts(month: string, token: string) {
   try {
     console.log("Fetching shifts count by month data...");

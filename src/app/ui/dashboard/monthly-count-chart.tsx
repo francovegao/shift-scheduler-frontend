@@ -42,6 +42,7 @@ export const MonthShiftCounts = ({
   const [isFetching, setIsFetching] = useState(true);
   const [token, setToken] = useState("");
   const [counts, setCounts] = useState<any | null>(null);
+  const [loadedPeriod, setLoadedPeriod] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
 
@@ -50,6 +51,7 @@ export const MonthShiftCounts = ({
     String(now.getMonth() + 1).padStart(2, "0"),
   );
   const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
+  const period = `${selectedYear}-${selectedMonth}`;
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
@@ -67,13 +69,17 @@ export const MonthShiftCounts = ({
   useEffect(() => {
     let active = true;
     const getCounts = async () => {
+      setIsFetching(true);
       setError(false);
       try {
-        const month = `${selectedYear}-${selectedMonth}`;
-        const countsResponse = await fetchMonthCounts(month, token);
-        if (!active || !acceptRefresh(countsResponse, "shifts", "meta", "ui-dashboard-monthly-count-chart")) return;
+        const countsResponse = await fetchMonthCounts(period, token);
+        if (!active) return;
+        if (!acceptRefresh(countsResponse, "shifts", "meta", "ui-dashboard-monthly-count-chart")) throw new Error("Monthly counts unavailable");
         if (!countsResponse?.meta?.counts) throw new Error("Monthly counts unavailable");
-        if (active) setCounts(countsResponse.meta.counts);
+        if (active) {
+          setCounts(countsResponse.meta.counts);
+          setLoadedPeriod(period);
+        }
       } catch (err) {
         console.error("Failed to fetch counts", err);
         if (active) setError(true);
@@ -87,25 +93,25 @@ export const MonthShiftCounts = ({
     return () => {
       active = false;
     };
-  }, [token, selectedMonth, selectedYear, shiftsRevision, retry]);
+  }, [token, period, shiftsRevision, retry]);
 
-  if (loading || isFetching) return <div>Loading...</div>;
+  if (loading) return <div role="status" className="rounded-xl bg-surface p-4 text-sm">Loading monthly breakdown…</div>;
   if (!firebaseUser || !appUser) return <div>Please sign in to continue</div>;
-  if (error || !counts) return <div role="alert" className="rounded-xl bg-surface p-4">Monthly counts could not load. <button className="font-semibold text-primary underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></div>;
+  const pending = isFetching || (!error && loadedPeriod !== period);
 
-  const data = [
+  const data = counts ? [
     { name: "Open", value: counts.open, fill: "#64748B" },
     { name: "Completed", value: counts.completed, fill: "#48BB78" },
     { name: "Assigned", value: counts.taken, fill: "#3b82f6" },
     { name: "Cancelled", value: counts.cancelled, fill: "#ef4444" },
-  ];
+  ] : [];
 
-  const stats = [
+  const stats = counts ? [
     { label: "Open", value: counts.open, status: "open" },
     { label: "Assigned", value: counts.taken, status: "taken" },
     { label: "Completed", value: counts.completed, status: "completed" },
     { label: "Cancelled", value: counts.cancelled, status: "cancelled" },
-  ];
+  ] : [];
 
   return (
     <div className="bg-surface p-4 rounded-md min-h-[320px] @container flex flex-col">
@@ -145,6 +151,9 @@ export const MonthShiftCounts = ({
         </select>
         </label>
       </div>
+      {pending ? <p role="status" className="py-8 text-sm text-tx-secondary">Loading {months.find((month) => month.value === selectedMonth)?.label} {selectedYear}…</p> : error || !counts ? (
+        <p role="alert" className="py-8 text-sm text-tx-secondary">Monthly counts could not load. <button className="font-semibold text-primary underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>
+      ) : <>
       {/* CHART */}
       <div className="w-full h-[250px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -166,7 +175,7 @@ export const MonthShiftCounts = ({
               dominantBaseline="middle"
               className="fill-tx-secondary text-xl font-semibold"
             >
-              {counts.total}
+              {counts?.total}
             </text>
             <text
               x="50%"
@@ -193,6 +202,7 @@ export const MonthShiftCounts = ({
           </div>
         ))}
       </div>
+      </>}
     </div>
   );
 };

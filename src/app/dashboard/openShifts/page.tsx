@@ -18,6 +18,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { SetStateAction, useEffect, useState } from "react";
 import FilterDate from "@/app/ui/list/filter-date";
 import FilterPayRate from "@/app/ui/list/filter-pay-rate";
+import LocalDateFilterNotice from "@/app/ui/list/local-date-filter-notice";
 import PharmacistAccessGuard from "@/app/ui/authorization/pharmacists-access-guard";
 import { formatWallClock } from "@/app/lib/wall-clock";
 
@@ -377,6 +378,7 @@ export default function OpenShiftsList() {
           <h1 className={`font-semibold mb-4 text-xl md:text-2xl`}>
             Open Shifts List
           </h1>
+          <LocalDateFilterNotice />
           <div className="bg-surface p-4 rounded-md flex-1 m-4 mt-0">
             {/* TOP */}
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between gap-2 md:mt-8">

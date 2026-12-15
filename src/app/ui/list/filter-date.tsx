@@ -27,6 +27,7 @@ export default function FilterDate() {
     type: string,
   ) => {
     const params = new URLSearchParams(searchParams);
+    params.delete("localDate");
 
     if (type === "start") {
       setStartDate(date);

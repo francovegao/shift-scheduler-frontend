@@ -28,7 +28,7 @@ export default function SignOutButton() {
       className="flex h-[48px] items-center justify-center gap-2 rounded-md bg-surface p-3 text-sm font-medium hover:bg-sky-100 hover:text-primary md:flex-none md:justify-start md:p-2 md:px-3"
     >
       <PowerIcon className="w-6" />
-      <div className="hidden md:block">Sign Out</div>
+      <span>Sign Out</span>
     </button>
   );
 }

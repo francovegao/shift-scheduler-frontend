@@ -9,7 +9,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { Dispatch, JSX, SetStateAction, useCallback, useEffect, useState } from "react";
+import { Dispatch, JSX, SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useFormState } from "react-dom";
@@ -150,10 +150,12 @@ export default function FormModal({
   data,
   id,
   initialDate,
+  initialOpen,
   relatedData,
   onClose,
 }: FormContainerProps & { relatedData?: any }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(initialOpen));
+  const closeRef = useRef<HTMLButtonElement>(null);
   const closeModal = useCallback(() => {
     setOpen(false);
     onClose?.();
@@ -165,6 +167,19 @@ export default function FormModal({
     },
     [closeModal],
   );
+  useEffect(() => {
+    if (!open) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeModal();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus();
+    };
+  }, [open, closeModal]);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -334,14 +349,17 @@ export default function FormModal({
 
       {open && (
         <div className="w-screen h-screen fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center overflow-hidden">
-          <div className="bg-surface p-4 pb-10 rounded-md relative w-[90%] md:w-[70%] lg:w-[60%] xl:w-[50%] 2xl:w-[40%] max-h-[calc(100dvh-40px)] overflow-y-auto">
+          <div role="dialog" aria-modal="true" aria-label={`${type === "create" ? "Create" : type === "update" ? "Edit" : "Delete"} ${table}`} className="bg-surface p-4 pb-10 rounded-md relative w-[90%] md:w-[70%] lg:w-[60%] xl:w-[50%] 2xl:w-[40%] max-h-[calc(100dvh-40px)] overflow-y-auto">
             <Form />
-            <div
+            <button
+              ref={closeRef}
+              type="button"
+              aria-label="Close form"
               className="absolute top-4 right-4 cursor-pointer text-foreground"
               onClick={closeModal}
             >
-              <XMarkIcon className="w-6" />
-            </div>
+              <XMarkIcon className="w-6" aria-hidden="true" />
+            </button>
           </div>
         </div>
       )}

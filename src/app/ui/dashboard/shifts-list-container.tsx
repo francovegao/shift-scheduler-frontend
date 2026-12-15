@@ -23,6 +23,7 @@ import { SetStateAction, useEffect, useState } from "react";
 import ShiftListRow from "@/app/ui/list/shift-list-row";
 import ShiftListCard from "@/app/ui/list/shift-list-card";
 import ShiftInfoModal from "@/app/ui/list/shift-info-modal";
+import LocalDateFilterNotice from "@/app/ui/list/local-date-filter-notice";
 
 type ShiftList = Shift & {
   company: Company;
@@ -181,7 +182,7 @@ export default function ShiftsListContainer({
         }
 
         searchParams.forEach((value, key) => {
-          if (key !== "page" && key !== "query") {
+          if (key !== "page" && key !== "query" && key !== "create") {
             if (key === "from" || key === "to") {
               //Detect if the value is a valid date
               const parsedDate = new Date(value);
@@ -288,6 +289,7 @@ export default function ShiftsListContainer({
     >
       <div className="p-4 lg:p-8">
         <h1 className={`font-bold mb-4 text-xl md:text-2xl`}>{title}</h1>
+        <LocalDateFilterNotice />
         <div className="bg-surface p-4 rounded-md flex-1 m-4 mt-0">
           {/* TOP */}
           <div className="mt-2 flex items-center justify-between gap-4 md:mt-2">
@@ -305,7 +307,18 @@ export default function ShiftsListContainer({
             {(role === "admin" ||
               role === "pharmacy_manager" ||
               role === "location_manager") && (
-              <FormContainer table="shift" type="create" token={token} />
+              <FormContainer
+                table="shift"
+                type="create"
+                token={token}
+                initialOpen={role === "admin" && searchParams.get("create") === "true"}
+                onClose={() => {
+                  if (searchParams.get("create") !== "true") return;
+                  const params = new URLSearchParams(searchParams.toString());
+                  params.delete("create");
+                  router.replace(`/dashboard/shifts${params.toString() ? `?${params}` : ""}`);
+                }}
+              />
             )}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-4 md:justify-between md:mt-4">

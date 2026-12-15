@@ -176,6 +176,7 @@ const links = [
 export default function NavLinks() {
   const pathname = usePathname();
   const { firebaseUser, appUser, loading } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>(
     {},
@@ -183,6 +184,7 @@ export default function NavLinks() {
 
   useEffect(() => {
     if (!pathname) return;
+    setMobileOpen(false);
 
     const initialExpandedState: Record<string, boolean> = {};
     links.forEach((link) => {
@@ -215,7 +217,17 @@ export default function NavLinks() {
   };
 
   return (
-    <div className="flex flex-wrap gap-2 md:flex-col md:gap-2">
+    <nav aria-label="Dashboard navigation" className="w-full">
+      <button
+        type="button"
+        aria-expanded={mobileOpen}
+        aria-controls="dashboard-nav-links"
+        onClick={() => setMobileOpen((value) => !value)}
+        className="flex h-12 w-full items-center justify-between rounded-md bg-surface px-4 text-sm font-semibold text-tx-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:hidden"
+      >
+        Menu <ChevronDownIcon className={`h-4 w-4 transition-transform ${mobileOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      <div id="dashboard-nav-links" className={`${mobileOpen ? "flex" : "hidden"} mt-2 flex-col gap-2 md:mt-0 md:flex`}>
       {links.map((link) => {
         const LinkIcon = link.icon;
         if (!appUser.role || !link.visible.includes(appUser.role)) return null;
@@ -230,14 +242,14 @@ export default function NavLinks() {
                 href={link.href}
                 onClick={() => hasChildren && toggleMenu(link.name)}
                 className={clsx(
-                  "flex h-[48px] items-center justify-center gap-2 rounded-md bg-surface p-3 text-sm font-medium hover:bg-sky-100 hover:text-primary md:flex-none md:justify-start md:p-2 md:px-3",
+                  "flex h-[48px] items-center justify-start gap-2 rounded-md bg-surface p-3 text-sm font-medium hover:bg-sky-100 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:flex-none md:p-2 md:px-3",
                   {
                     "bg-sky-100 text-primary": pathname === link.href,
                   },
                 )}
               >
                 <LinkIcon className="w-6 shrink-0" />
-                <p className="hidden md:block">{link.name}</p>
+                <span>{link.name}</span>
                 {hasChildren && (
                   <div className="block shrink-0 ml-auto text-tx-disabled group-hover:text-primary">
                     {isExpanded ? (
@@ -267,7 +279,7 @@ export default function NavLinks() {
                         )}
                       >
                         <ChildIcon className="w-6 shrink-0" />
-                        <p className="hidden md:block">{child.name}</p>
+                        <span>{child.name}</span>
                       </Link>
                     );
                   }
@@ -278,6 +290,7 @@ export default function NavLinks() {
           </div>
         );
       })}
-    </div>
+      </div>
+    </nav>
   );
 }
